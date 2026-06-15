@@ -1,0 +1,261 @@
+
+SET SQL_SAFE_UPDATES = 0;
+
+DROP DATABASE IF EXISTS stroymaterialy_demo; 
+CREATE DATABASE stroymaterialy_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; 
+USE stroymaterialy_demo; 
+ 
+CREATE TABLE roles ( 
+    role_id INT AUTO_INCREMENT PRIMARY KEY, 
+    name VARCHAR(50) NOT NULL UNIQUE 
+); 
+
+CREATE TABLE pickup_points ( 
+    point_id INT AUTO_INCREMENT PRIMARY KEY, 
+    name VARCHAR(255) NOT NULL, 
+    address VARCHAR(500) NOT NULL, 
+    phone VARCHAR(50), 
+    working_hours VARCHAR(100) 
+); 
+
+CREATE TABLE users ( 
+    user_id INT AUTO_INCREMENT PRIMARY KEY, 
+    login VARCHAR(50) NOT NULL UNIQUE, 
+    password VARCHAR(255) NOT NULL, 
+    role_id INT NOT NULL, 
+    full_name VARCHAR(255) NOT NULL, 
+    phone VARCHAR(50), 
+    email VARCHAR(255), 
+    FOREIGN KEY (role_id) REFERENCES roles(role_id) 
+); 
+
+CREATE TABLE tovars ( 
+    tovar_id INT AUTO_INCREMENT PRIMARY KEY, 
+    name VARCHAR(255) NOT NULL, 
+    article VARCHAR(50) UNIQUE, 
+    price DECIMAL(10,2) NOT NULL DEFAULT 0, 
+    discount INT DEFAULT 0, 
+    quantity INT DEFAULT 0, 
+    unit VARCHAR(50) DEFAULT 'шт', 
+    description TEXT 
+); 
+
+CREATE TABLE orders ( 
+    order_id INT AUTO_INCREMENT PRIMARY KEY, 
+    order_date DATETIME DEFAULT CURRENT_TIMESTAMP, 
+    user_id INT NOT NULL, 
+    status VARCHAR(50) DEFAULT 'Новый', 
+    total DECIMAL(12,2) DEFAULT 0, 
+    point_id INT NULL, 
+    comment TEXT, 
+    FOREIGN KEY (user_id) REFERENCES users(user_id), 
+    FOREIGN KEY (point_id) REFERENCES pickup_points(point_id) 
+); 
+
+CREATE TABLE order_items ( 
+    item_id INT AUTO_INCREMENT PRIMARY KEY, 
+    order_id INT NOT NULL, 
+    tovar_id INT NOT NULL, 
+    quantity INT NOT NULL, 
+    price DECIMAL(10,2) NOT NULL, 
+    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE, 
+    FOREIGN KEY (tovar_id) REFERENCES tovars(tovar_id) 
+); 
+
+ 
+CREATE TABLE users_import_raw ( 
+    Логин VARCHAR(50), 
+    Пароль VARCHAR(255), 
+    Роль VARCHAR(50), 
+    ФИО VARCHAR(255), 
+    Телефон VARCHAR(50), 
+    Email VARCHAR(255) 
+); 
+
+CREATE TABLE tovars_import_raw ( 
+    Наименование VARCHAR(255), 
+    Артикул VARCHAR(50), 
+    Цена VARCHAR(50), 
+    Скидка VARCHAR(50), 
+    Количество VARCHAR(50), 
+    Единица VARCHAR(50), 
+    Описание TEXT 
+); 
+
+CREATE TABLE pickup_points_import_raw ( 
+    Название VARCHAR(255), 
+    Адрес VARCHAR(500), 
+    Телефон VARCHAR(50), 
+    График VARCHAR(100) 
+); 
+
+CREATE TABLE orders_import_raw ( 
+    Дата VARCHAR(50), 
+    Логин_клиента VARCHAR(50), 
+    Статус VARCHAR(50), 
+    Пункт_выдачи VARCHAR(255), 
+    Комментарий TEXT 
+); 
+ 
+
+INSERT INTO roles (name) VALUES  
+('администратор'), 
+('менеджер'), 
+('клиент'); 
+
+INSERT INTO pickup_points (name, address, phone, working_hours) VALUES 
+('Центральный', 'г. Москва, ул. Строителей, д. 15', '+7 (495) 111-22-33', 'Пн-Пт: 9:00-20:00, Сб: 10:00-18:00'),
+('Северный', 'г. Москва, ул. Северная, д. 42', '+7 (495) 222-33-44', 'Пн-Сб: 10:00-19:00'),
+('Южный', 'г. Москва, ул. Южная, д. 8', '+7 (495) 333-44-55', 'Ежедневно: 10:00-21:00'),
+('Восточный', 'г. Москва, ул. Восточная, д. 23', '+7 (495) 444-55-66', 'Пн-Пт: 9:00-18:00'),
+('Западный', 'г. Москва, ул. Западная, д. 56', '+7 (495) 555-66-77', 'Пн-Сб: 9:00-20:00');
+
+INSERT INTO users (login, password, role_id, full_name, phone, email) VALUES 
+('admin', 'admin123', 1, 'Администратор Системы', '+7 (999) 111-22-33', 'admin@stroymaterialy.ru'), 
+('manager', 'manager123', 2, 'Менеджер Петров П.П.', '+7 (999) 222-33-44', 'manager@stroymaterialy.ru'), 
+('client1', 'client123', 3, 'Иванов Иван Иванович', '+7 (999) 333-44-55', 'ivanov@mail.ru'),
+('client2', 'client123', 3, 'Петрова Анна Сергеевна', '+7 (999) 444-55-66', 'petrova@mail.ru'),
+('client3', 'client123', 3, 'Сидоров Алексей Владимирович', '+7 (999) 555-66-77', 'sidorov@mail.ru');
+
+
+INSERT INTO tovars (name, article, price, discount, quantity, unit, description) VALUES 
+-- Строительные материалы (1-10)
+('Цемент М500', 'CEM-001', 450.00, 5, 150, 'мешок 50кг', 'Портландцемент М500, высокая прочность, морозостойкий'),
+('Цемент М400', 'CEM-002', 420.00, 0, 200, 'мешок 50кг', 'Портландцемент М400 для общестроительных работ'),
+('Песок строительный', 'PES-001', 1200.00, 0, 500, 'м³', 'Мытый песок фракции 2-3мм, карьерный'),
+('Щебень гранитный 20-40', 'SHE-001', 1800.00, 0, 300, 'м³', 'Гранитный щебень фракции 20-40 мм'),
+('Щебень гранитный 5-20', 'SHE-002', 1950.00, 5, 250, 'м³', 'Гранитный щебень фракции 5-20 мм'),
+('Кирпич красный полнотелый', 'KIR-001', 15.00, 10, 10000, 'шт', 'Керамический полнотелый кирпич М150'),
+('Кирпич силикатный', 'KIR-002', 12.00, 0, 8000, 'шт', 'Силикатный кирпич белый М150'),
+('Кирпич облицовочный', 'KIR-003', 25.00, 15, 5000, 'шт', 'Кирпич лицевой, гладкий, коричневый'),
+('Блок газосиликатный 600x300x200', 'BLO-001', 85.00, 15, 800, 'шт', 'Плотность D500, теплый блок'),
+('Блок пенобетонный', 'BLO-002', 75.00, 10, 600, 'шт', 'Пеноблок 600x300x200 мм, D600'),
+
+
+('Арматура 10 мм А3', 'ARM-001', 55.00, 0, 2000, 'м', 'Рифленая арматура, класс А3'),
+('Арматура 12 мм А3', 'ARM-002', 65.00, 0, 1800, 'м', 'Рифленая арматура, класс А3'),
+('Арматура 14 мм А3', 'ARM-003', 80.00, 5, 1500, 'м', 'Рифленая арматура, класс А3'),
+('Сетка кладочная 50x50x3', 'SET-001', 350.00, 0, 400, 'м²', 'Сварная сетка для кладки, ячейка 50х50'),
+('Сетка кладочная 100x100x4', 'SET-002', 280.00, 0, 350, 'м²', 'Сварная сетка, ячейка 100х100'),
+
+
+('Доска обрезная 50x150x6000', 'DOS-001', 12000.00, 8, 150, 'м³', 'Сосна, сорт 1, естественной влажности'),
+('Доска обрезная 25x100x6000', 'DOS-002', 11000.00, 5, 200, 'м³', 'Сосна, сорт 1, камерной сушки'),
+('Брус 100x100x6000', 'BRU-001', 14500.00, 0, 100, 'м³', 'Сосна строганная, влажность 20%'),
+('Брус 150x150x6000', 'BRU-002', 15500.00, 10, 80, 'м³', 'Сосна, профилированный брус'),
+('Фанера ФК 1525x1525x10', 'FAN-001', 1200.00, 0, 300, 'лист', 'Березовая фанера, сорт 2/2'),
+
+
+('Гвозди 100 мм', 'GVO-001', 120.00, 0, 500, 'кг', 'Строительные гвозди, оцинкованные'),
+('Гвозди 70 мм', 'GVO-002', 110.00, 0, 600, 'кг', 'Строительные гвозди, оцинкованные'),
+('Саморезы 35 мм', 'SAM-001', 250.00, 12, 1000, 'упак 500шт', 'Саморезы универсальные, оцинкованные'),
+('Саморезы 50 мм', 'SAM-002', 280.00, 10, 800, 'упак 500шт', 'Саморезы универсальные, оцинкованные'),
+('Анкер болт 10x100', 'ANK-001', 45.00, 0, 2000, 'шт', 'Клиновой анкер, оцинкованный'),
+
+
+('Краска фасадная белая', 'KRA-001', 850.00, 12, 100, 'ведро 10л', 'Акриловая краска для фасадов, атмосферостойкая'),
+('Краска интерьерная', 'KRA-002', 650.00, 5, 150, 'ведро 10л', 'Водоэмульсионная краска для стен'),
+('Шпаклевка финишная', 'SHA-001', 350.00, 7, 200, 'мешок 25кг', 'Финишная шпаклевка для внутренних работ'),
+('Шпаклевка стартовая', 'SHA-002', 320.00, 0, 180, 'мешок 25кг', 'Стартовая шпаклевка, выравнивающая'),
+('Грунтовка глубокого проникновения', 'GRU-001', 450.00, 10, 250, 'канистра 10л', 'Акриловая грунтовка с антисептиком');
+
+INSERT INTO orders (order_date, user_id, status, total, point_id, comment) VALUES 
+('2024-01-15 10:30:00', 3, 'Доставлен', 0, 1, 'Доставить до обеда'),
+('2024-01-20 14:20:00', 3, 'В обработке', 0, 2, NULL),
+('2024-01-25 09:15:00', 4, 'Отправлен', 0, 3, 'Позвонить перед доставкой'),
+('2024-02-01 16:45:00', 5, 'Новый', 0, 1, NULL),
+('2024-02-05 11:30:00', 3, 'Доставлен', 0, 4, 'Оставить у двери'),
+('2024-02-10 13:20:00', 4, 'В обработке', 0, 5, NULL),
+('2024-02-15 15:00:00', 5, 'Новый', 0, 2, 'Срочно!');
+
+INSERT INTO order_items (order_id, tovar_id, quantity, price) VALUES 
+
+(1, 1, 2, 450.00),   
+(1, 6, 100, 15.00), 
+(1, 21, 5, 120.00),  
+
+
+(2, 9, 50, 85.00),   
+(2, 3, 3, 1200.00),  
+(2, 16, 2, 12000.00), 
+
+
+(3, 26, 2, 850.00),  
+(3, 28, 3, 350.00),  
+(3, 30, 2, 450.00),  
+
+(4, 11, 100, 55.00), 
+(4, 14, 50, 350.00), 
+(4, 23, 5, 250.00),  
+
+(5, 5, 10, 1950.00), 
+(5, 8, 200, 25.00),  
+(5, 19, 3, 15500.00), 
+
+(6, 2, 5, 420.00),   
+(6, 7, 150, 12.00),  
+(6, 22, 3, 110.00),  
+
+(7, 17, 8, 11000.00), 
+(7, 25, 100, 45.00),  
+(7, 27, 4, 650.00);   
+
+UPDATE orders o
+INNER JOIN (
+    SELECT 
+        oi.order_id,
+        COALESCE(SUM(oi.price * oi.quantity * (100 - COALESCE(t.discount, 0)) / 100), 0) as total_sum
+    FROM order_items oi
+    INNER JOIN tovars t ON t.tovar_id = oi.tovar_id
+    GROUP BY oi.order_id
+) oi ON o.order_id = oi.order_id
+SET o.total = oi.total_sum;
+
+
+CREATE INDEX idx_login_password ON users(login, password);
+CREATE INDEX idx_order_user ON orders(user_id);
+CREATE INDEX idx_order_date ON orders(order_date);
+CREATE INDEX idx_tovar_article ON tovars(article);
+
+CREATE OR REPLACE VIEW tovars_with_discount AS
+SELECT 
+    tovar_id,
+    name,
+    article,
+    price,
+    discount,
+    ROUND(price * (100 - discount) / 100, 2) AS price_with_discount,
+    quantity,
+    unit,
+    description
+FROM tovars;
+
+CREATE OR REPLACE VIEW orders_details AS
+SELECT 
+    o.order_id,
+    o.order_date,
+    u.full_name AS client_name,
+    o.status,
+    o.total,
+    COUNT(oi.item_id) AS items_count,
+    COALESCE(SUM(oi.quantity), 0) AS total_items,
+    p.name AS pickup_point
+FROM orders o
+LEFT JOIN users u ON u.user_id = o.user_id
+LEFT JOIN order_items oi ON oi.order_id = o.order_id
+LEFT JOIN pickup_points p ON p.point_id = o.point_id
+GROUP BY o.order_id, o.order_date, u.full_name, o.status, o.total, p.name;
+
+SET SQL_SAFE_UPDATES = 1;
+
+
+SELECT  AS message;
+SELECT COUNT(*) AS total_roles FROM roles;
+SELECT COUNT(*) AS total_users FROM users;
+SELECT COUNT(*) AS total_products FROM tovars;
+SELECT COUNT(*) AS total_orders FROM orders;
+SELECT COUNT(*) AS total_pickup_points FROM pickup_points;
+
+
+SELECT  AS info;
+SELECT name, article, price, discount, quantity, unit FROM tovars ORDER BY tovar_id;
